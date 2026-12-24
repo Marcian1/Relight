@@ -1,0 +1,19 @@
+--extra-index-url https://download.pytorch.org/whl/cu130
+torch==2.14.1
+torchvision
+diffusers==0.43.0
+transformers==5.27.1
+accelerate==1.16.0
+bitsandbytes==0.51.0
+gguf
+safetensors
+fastapi==0.168.4
+uvicorn==0.58.0
+python-multipart==0.0.37
+numpy
+pillow==13.0.0
+opencv-python-headless==5.1.0.95
+rawpy==0.28.0
+huggingface_hub
+httpx
+pytest

@@ -1,0 +1,23 @@
+<x:xmpmeta xmlns:x="adobe:ns:meta/">
+ <rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
+  <rdf:Description rdf:about="" xmlns:crs="http://ns.adobe.com/camera-raw-settings/1.0/"
+   crs:PresetType="Normal"
+   crs:Version="15.0"
+   crs:ProcessVersion="11.0"
+   crs:HasSettings="True"
+   crs:UUID="6220DCA3E2D9474C95ACE44D22286417"
+   crs:SupportsAmount="True"
+   crs:Exposure2012="+0.20"
+   crs:Contrast2012="12"
+   crs:Highlights2012="-30"
+   crs:Shadows2012="25"
+   crs:IncrementalTemperature="18"
+   crs:SplitToningShadowHue="210"
+   crs:SplitToningShadowSaturation="18"
+   crs:SplitToningHighlightHue="40"
+   crs:SplitToningHighlightSaturation="20"
+   crs:SaturationAdjustmentBlue="-25">
+   <crs:Name><rdf:Alt><rdf:li xml:lang="x-default">Harbour evening</rdf:li></rdf:Alt></crs:Name>
+  </rdf:Description>
+ </rdf:RDF>
+</x:xmpmeta>

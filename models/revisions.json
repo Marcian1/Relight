@@ -1,0 +1,6 @@
+{
+  "flux-base": "e7b7dc27f91deacad38e78976d1f2b499d76a294",
+  "flux-gguf": "a09d5bb51ac4000ccd9643d10e9db3ed14200508",
+  "text-encoder": "cad0bedfdd862093a12af478cb974ab2addd0e0a",
+  "sam2": "ee5bba1d82bb8749febdf90f45e84b687142ba03"
+}

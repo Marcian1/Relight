@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Relight</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><rect width='16' height='16' rx='3' fill='%23222'/><circle cx='8' cy='8' r='4' fill='%23ff7847'/></svg>">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="bar">
+  <strong class="brand">Relight</strong>
+  <button id="open" class="btn">Open photo</button>
+  <span id="filename" class="filename"></span>
+  <span class="grow"></span>
+  <button id="undo" class="btn quiet" title="Undo (Ctrl+Z)" disabled>Undo</button>
+  <button id="redo" class="btn quiet" title="Redo (Ctrl+Y)" disabled>Redo</button>
+  <button id="compare" class="btn quiet" title="Compare with the original (\)" aria-pressed="false" disabled>Before / after</button>
+  <button id="zoom" class="btn quiet" title="Switch between fit and 100%" disabled>Fit</button>
+  <button id="export" class="btn primary" disabled>Export</button>
+</header>
+
+<main>
+  <aside class="looks" aria-label="Looks">
+    <button id="recognise" class="btn wide">Recognise a look</button>
+    <div id="amountRow" class="slider" hidden>
+      <label for="amount">Amount</label><output id="amountOut">100</output>
+      <input id="amount" type="range" min="0" max="150" value="100">
+    </div>
+    <div class="row">
+      <button id="savePreset" class="btn quiet" disabled>Save look</button>
+      <button id="importPreset" class="btn quiet">Import .xmp</button>
+    </div>
+    <div id="presets" class="presets"></div>
+  </aside>
+
+  <section class="center">
+    <div id="stage" class="stage">
+      <div id="empty" class="empty">
+        <h1>Drop a photo here</h1>
+        <p>JPEG, PNG, TIFF, WebP or RAW. Or start with a test image below.</p>
+      </div>
+      <div id="photo" class="photo" hidden>
+        <img id="after" alt="Your photo, edited" draggable="false">
+        <img id="before" alt="" draggable="false" hidden>
+        <canvas id="mask"></canvas>
+        <div id="split" class="split" hidden></div>
+        <div id="boxsel" class="boxsel" hidden></div>
+        <div id="handles"></div>
+      </div>
+      <div id="cursor" class="cursor" hidden></div>
+      <div id="toast" class="toast" role="status" hidden></div>
+    </div>
+    <nav id="film" class="film" aria-label="Test images"></nav>
+  </section>
+
+  <aside class="tools">
+    <div class="tabs" role="tablist">
+      <button role="tab" data-tab="adjust" aria-selected="true">Adjust</button>
+      <button role="tab" data-tab="masks" aria-selected="false">Masks</button>
+      <button role="tab" data-tab="remove" aria-selected="false">Remove</button>
+      <button role="tab" data-tab="replace" aria-selected="false">Replace</button>
+      <button role="tab" data-tab="background" aria-selected="false">Background</button>
+    </div>
+
+    <div id="adjust" class="panel">
+      <canvas id="histogram" class="histogram" width="288" height="72" aria-hidden="true"></canvas>
+      <div id="sliders"></div>
+      <button id="reset" class="btn quiet wide">Reset all adjustments</button>
+    </div>
+
+    <div id="masks" class="panel" hidden>
+      <p class="intro">Adjust just one part of the photo. Add a mask, then move its sliders.</p>
+      <div id="addMask" class="ideas" role="group" aria-label="Add a mask">
+        <button data-add="subject">Subject</button><button data-add="object">Object</button><button data-add="brush">Brush</button>
+        <button data-add="linear">Linear gradient</button><button data-add="radial">Radial gradient</button>
+        <button data-add="luminance">Brightness range</button><button data-add="colour">Colour range</button>
+      </div>
+      <div id="maskList" class="masklist"></div>
+      <div id="maskEdit" hidden>
+        <div id="maskTools"></div>
+        <p id="maskHint" class="hint"></p>
+        <div id="maskShape"></div>
+        <label class="check"><input id="overlay" type="checkbox" checked> Show the masked area in orange</label>
+        <div id="maskSliders"></div>
+      </div>
+    </div>
+
+    <div id="ai" class="panel" hidden>
+      <p id="aiIntro" class="intro"></p>
+      <div id="pick">
+        <div class="seg" role="group" aria-label="Selection tool">
+          <button data-tool="object" aria-pressed="true">Object</button>
+          <button data-tool="brush" aria-pressed="false">Brush</button>
+          <button data-tool="erase" aria-pressed="false">Eraser</button>
+        </div>
+        <p id="toolHint" class="hint"></p>
+        <div id="brushRow" class="slider" hidden>
+          <label for="brush">Brush size</label><output id="brushOut">40</output>
+          <input id="brush" type="range" min="4" max="200" value="40">
+        </div>
+        <div class="row">
+          <button id="subject" class="btn quiet">Find main subject</button>
+          <button id="clearMask" class="btn quiet">Clear</button>
+          <button id="invertMask" class="btn quiet">Invert</button>
+        </div>
+      </div>
+      <div id="promptRow">
+        <label for="prompt" id="promptLabel"></label>
+        <textarea id="prompt" rows="3" maxlength="600"></textarea>
+        <div id="ideas" class="ideas"></div>
+      </div>
+      <div class="field">
+        <span id="varLabel">Versions to make</span>
+        <div class="seg" role="group" aria-labelledby="varLabel" id="variants">
+          <button data-n="1" aria-pressed="false">1</button><button data-n="2" aria-pressed="true">2</button><button data-n="3" aria-pressed="false">3</button><button data-n="4" aria-pressed="false">4</button>
+        </div>
+      </div>
+      <button id="run" class="btn primary wide"></button>
+      <p id="aiState" class="hint" role="status"></p>
+      <div id="progress" class="progress" hidden><i></i></div>
+      <div id="results" class="results"></div>
+      <div id="resultActions" class="row" hidden>
+        <button id="keep" class="btn primary">Keep this one</button>
+        <button id="discard" class="btn quiet">Discard</button>
+      </div>
+    </div>
+  </aside>
+</main>
+
+<dialog id="recDialog">
+  <form method="dialog"><h2>Recognise a look</h2><button class="btn quiet" aria-label="Close">Close</button></form>
+  <p>Add a photo with a look you like. If you also have the original, I can work out the sliders, RGB curves and masks from the pair, ready to save as a look.</p>
+  <div class="drops">
+    <button class="drop" data-slot="reference"><b>Edited photo</b><span>Drop or choose</span></button>
+    <button class="drop" data-slot="before"><b>Original, optional</b><span>Drop or choose</span></button>
+  </div>
+  <div class="row">
+    <button id="recRun" class="btn primary" disabled>Recognise</button>
+    <button id="recCurrent" class="btn quiet" disabled>Use the photo I have open</button>
+  </div>
+  <div id="recOut" aria-live="polite"></div>
+</dialog>
+
+<dialog id="exportDialog">
+  <form method="dialog"><h2>Export</h2><button class="btn quiet" aria-label="Close">Close</button></form>
+  <div class="grid2">
+    <label>Format<select id="exFormat"><option value="jpeg">JPEG</option><option value="png">PNG</option><option value="webp">WebP</option><option value="tiff">TIFF</option></select></label>
+    <label>Size<select id="exSize"><option value="0">Full size</option><option value="4096">4096 px long edge</option><option value="2048">2048 px long edge</option><option value="1080">1080 px long edge</option></select></label>
+    <label>Quality<input id="exQuality" type="number" min="40" max="100" value="92"></label>
+  </div>
+  <button id="exRun" class="btn primary wide">Save photo</button>
+</dialog>
+
+<dialog id="nameDialog">
+  <form method="dialog"><h2>Save look</h2><button class="btn quiet" value="" aria-label="Close" formnovalidate>Close</button></form>
+  <form id="nameForm"><label>Name<input id="lookName" maxlength="60" required></label><button class="btn primary wide">Save look</button></form>
+</dialog>
+
+<input id="file" type="file" hidden>
+<script src="app.js" type="module"></script>
+</body>
+</html>

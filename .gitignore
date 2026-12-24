@@ -1,0 +1,16 @@
+# Made on each PC
+.venv/
+runtime/
+__pycache__/
+.pytest_cache/
+.claude/
+presets.json
+# Downloaded on first start (GitHub refuses files over 100 MB)
+models/*
+!models/looks/
+models/looks/*
+!models/looks/looks.pt
+!models/revisions.json
+# Private photos
+TestPicture/
+report.html
