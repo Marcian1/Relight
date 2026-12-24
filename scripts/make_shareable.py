@@ -85,7 +85,7 @@ def main():
     tree(ROOT / "models", OUT / "models", {"looks/photos"}, True)
 
     print("Adding Relight...", flush=True)
-    for d in ("app", "static", "samples"):
+    for d in ("app", "static", "samples", "tools"):
         tree(ROOT / d, OUT / d)
     if (ROOT / "presets.json").exists():
         put(ROOT / "presets.json", OUT / "presets.json", False)

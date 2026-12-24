@@ -38,7 +38,7 @@ Keys: `Ctrl+Z` / `Ctrl+Y` undo and redo, `\` before/after, `[` `]` brush size, `
 - Painted and clicked masks belong to one photo, so saved looks leave them out.
 - Removal works best where the background is simple. In cluttered scenes make 3 or 4 versions and pick one, or brush over the whole object first.
 - "Find main subject" suits portraits and products. Click small or off-centre objects yourself.
-- RAW files from many cameras are supported, but no real camera file has been tested here yet. Nikon's High Efficiency (HE) RAW format cannot be decoded yet: Relight then opens the JPEG the camera saved inside the file and says so.
+- RAW files from many cameras are supported. Tested with real files from the Nikon Z6 III, Z8 and Z f, including High Efficiency (HE), which a small extra program in `tools/rawread` reads. If a RAW file still cannot be decoded, Relight opens the JPEG the camera saved inside it and says so.
 
 ## Test images
 

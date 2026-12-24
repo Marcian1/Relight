@@ -116,7 +116,7 @@ def tiff(tags, after=b""):
 def text(s): return 2, list(s.encode() + b"\0")
 
 def undecodable(turn=1, sizes=((160, 120), (1600, 1200)), noise=200_000):
-    """Like a Nikon High Efficiency file: pixels nobody can read, and JPEGs of the photo inside."""
+    """Like a damaged Nikon file: pixels nobody can read, and JPEGs of the photo inside."""
     rng = np.random.default_rng(0); jpegs = b""
     for w, h in sizes:
         im = np.zeros((h, w, 3), np.uint8); im[:, :w // 2] = (220, 40, 40); im[:, w // 2:] = (40, 40, 220)
@@ -126,7 +126,7 @@ def undecodable(turn=1, sizes=((160, 120), (1600, 1200)), noise=200_000):
 
 def test_unreadable_raw_opens_the_cameras_jpeg(api):
     v = open_it(api, undecodable(), "DSC_1.NEF")
-    assert (v["width"], v["height"]) == (1600, 1200) and "1600 × 1200" in v["note"] and "High Efficiency" in v["note"]
+    assert (v["width"], v["height"]) == (1600, 1200) and "1600 × 1200" in v["note"] and "damaged" in v["note"]
     v = open_it(api, undecodable(turn=6), "DSC_2.nef"); assert (v["width"], v["height"]) == (1200, 1600)      # camera held upright
     px = np.array(Image.open(io.BytesIO(api.post("/api/render", json={"version": v["version"], "size": 400}).content)))
     assert px[40, 150, 0] > 180 and px[360, 150, 2] > 180                                                       # turned the right way
@@ -136,10 +136,23 @@ def test_raw_without_a_usable_jpeg_says_so(api):
     r = api.post("/api/open", files={"file": ("x.nef", undecodable(sizes=((160, 120),)))})
     assert r.status_code == 400 and "lossless compressed" in r.json()["detail"]
 
-def test_real_raw_is_developed_in_full_depth(api):
+def small_dng():
     h, w = 400, 600; cfa = np.full((h, w), 9000, "<u2"); cfa[:, w // 2:] = 30000
     dng = tiff({0x00FE: (4, [0]), 0x0100: (4, [w]), 0x0101: (4, [h]), 0x0102: (3, [16]), 0x0103: (3, [1]), 0x0106: (3, [32803]), 0x010F: text("Test"), 0x0110: text("Cam"),
                 0x0111: (4, "after"), 0x0112: (3, [1]), 0x0115: (3, [1]), 0x0116: (4, [h]), 0x0117: (4, [cfa.nbytes]), 0x828D: (3, [2, 2]), 0x828E: (1, [0, 1, 1, 2]),
                 0xC612: (1, [1, 4, 0, 0]), 0xC614: text("Test Cam"), 0xC61D: (4, [65535]), 0xC621: (10, [1, 1, 0, 1, 0, 1, 0, 1, 1, 1, 0, 1, 0, 1, 0, 1, 1, 1]), 0xC628: (5, [1, 1, 1, 1, 1, 1])}, cfa.tobytes())
-    v = open_it(api, dng, "x.dng"); px = server.version(v["version"])["rgb"]
+    return dng
+
+def test_real_raw_is_developed_in_full_depth(api):
+    v = open_it(api, small_dng(), "x.dng"); px = server.version(v["version"])["rgb"]
     assert v["note"] is None and px.dtype == np.uint16 and px[200, 500].mean() > 1.3 * px[200, 100].mean()
+
+def test_raw_that_rawpy_refuses_goes_to_the_newer_reader(api, monkeypatch):
+    import rawpy
+    usual = server.decode(small_dng(), "x.dng")[0]
+    def refuse(_): raise rawpy.LibRawFileUnsupportedError(b"Unsupported file format or not RAW file")
+    monkeypatch.setattr(rawpy, "imread", refuse)
+    v = open_it(api, small_dng(), "x.nef"); px = server.version(v["version"])["rgb"]
+    assert v["note"] is None and px.dtype == np.uint16 and px.shape == usual.shape
+    assert np.abs(px.astype(int) - usual).max() <= 4                                        # developed the same way
+    monkeypatch.setattr(server, "RAWREAD", server.ROOT / "missing.exe"); assert server.newer_raw(small_dng()) is None

@@ -2,3 +2,4 @@
 *.ps1 -text
 *.pt binary
 *.jpg binary
+*.exe binary

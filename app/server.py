@@ -3,6 +3,7 @@ import io
 import os
 import queue
 import re
+import subprocess
 import threading
 import time
 import uuid
@@ -27,6 +28,7 @@ from .develop import clean, to_array, to_tensor
 
 ROOT = Path(__file__).resolve().parent.parent
 SAMPLES = ROOT / "samples"
+RAWREAD = ROOT / "tools" / "rawread" / "rawread.exe"
 RAW = {".dng", ".cr2", ".cr3", ".nef", ".arw", ".raf", ".orf", ".rw2", ".pef", ".srw"}
 PROXY = 1600                         # masks and previews are exchanged at this size
 MAX_BYTES, KEEP_BYTES = 400 * 2**20, 4 * 2**30
@@ -126,6 +128,22 @@ def camera_jpeg(data: bytes):
     return None
 
 
+def newer_raw(data: bytes):
+    """Develops a RAW file with tools/rawread, a newer LibRaw than rawpy has. -> 16-bit pixels, or None if it cannot."""
+    try:
+        done = subprocess.run([str(RAWREAD)], input=data, capture_output=True, timeout=120,
+                              creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+    except (OSError, subprocess.TimeoutExpired):            # missing, or blocked by Windows
+        return None
+    head, _, pixels = done.stdout.partition(b"\n")
+    if done.returncode or not head.startswith(b"RELIGHT-RAW "):
+        return None
+    w, h = map(int, head.split()[1:])
+    if len(pixels) != w * h * 6:
+        return None
+    return np.frombuffer(pixels, np.uint16).reshape(h, w, 3).copy()
+
+
 def decode(data: bytes, name: str):
     """-> pixels, EXIF bytes or None, a note for the person or None"""
     note = camera = None
@@ -135,12 +153,15 @@ def decode(data: bytes, name: str):
             with rawpy.imread(io.BytesIO(data)) as r:
                 return r.postprocess(use_camera_wb=True, output_bps=16, no_auto_bright=False), None, None
         except rawpy.LibRawError as e:
+            rgb = newer_raw(data)
+            if rgb is not None:
+                return rgb, None, None
             camera = camera_jpeg(data)
-            kind = "Nikon's High Efficiency format" if name.lower().endswith(".nef") else "a format"
+            why = "It may be damaged, or use a format Relight does not know yet."
             if camera is None:
-                raise ValueError(f"This RAW file could not be read. It may use {kind} that Relight cannot decode yet. "
+                raise ValueError(f"This RAW file could not be decoded. {why} "
                                  "Shoot in lossless compressed, or convert the file to DNG first.") from e
-            note = (f"Relight cannot decode this RAW file yet; it may use {kind}. I opened the JPEG your camera saved inside it "
+            note = (f"This RAW file could not be decoded. {why} I opened the JPEG your camera saved inside it "
                     f"({camera.width} × {camera.height}). Very bright and dark areas have less to recover than in the RAW.")
     try:
         im = camera or Image.open(io.BytesIO(data))
